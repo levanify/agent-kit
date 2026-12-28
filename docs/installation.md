@@ -4,7 +4,7 @@ One Kit URL connects a chat client to the products a person may use. Connect eac
 
 ## Start with one product
 
-1. Start [Agent Access v0.2.0](https://github.com/levanify/agent-access-sdk/releases/tag/v0.2.0) and the product you want. Keep each product's storage and backups. Use the same Access server for all of them.
+1. Start [Agent Access v0.2.1](https://github.com/levanify/agent-access-sdk/releases/tag/v0.2.1) and the product you want. Keep each product's storage and backups. Use the same Access server for all of them.
 2. Register Kit and each product separately in Access. Give each service its own project ID and secret. The [Office setup](office-pilot.md#connect-a-private-deployment) shows the commands. For another product, change the name, URL and project ID.
 3. Set `KIT_POLICY` on **Access** with your actual IDs. The following allows one organization to work in Office. Restart Access after changing the policy.
 

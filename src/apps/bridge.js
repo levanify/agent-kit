@@ -239,7 +239,7 @@ function boot(onOpen, onReload, onEmpty) {
       document.documentElement.style.colorScheme = info.theme;
   }
   request("ui/initialize", {
-    appInfo: { name: "Agent Kit", version: "0.1.0-beta.1" },
+    appInfo: { name: "Agent Kit", version: "0.1.0-beta.2" },
     protocolVersion: "2026-01-26",
     appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] },
   })

@@ -66,7 +66,7 @@ const failure = (text: string, unconfirmed: boolean) => ({
 });
 function createServer(session: Session, log: Log, connection: string) {
   const server = new Server(
-    { name: "agent-kit", version: "0.1.0-beta.1" },
+    { name: "agent-kit", version: "0.1.0-beta.2" },
     {
       capabilities: { tools: {}, resources: {} },
       instructions:
