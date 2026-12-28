@@ -193,6 +193,24 @@ describe("Panels", { concurrency: 5 }, () => {
     });
   });
 
+  test("After a conflict, refreshing shows the newer value next to what was typed", async () => {
+    const { state, tools } = base();
+    await orders(tools, async (frame) => {
+      await type(frame, "Mine");
+      tools.tables_edit_base!({
+        changeId: "other",
+        revision: state.revision,
+        edits: [{ records: [{ values: { f_1: "Theirs" } }] }],
+      });
+      await save(frame);
+      await frame.getByText(/changed this in the meantime/).waitFor();
+      await frame.getByRole("button", { name: "Refresh" }).click();
+      await cell(frame, "Name Theirs").waitFor();
+      await frame.getByText("Not saved: Mine").waitFor();
+      assert.equal(state.name, "Theirs");
+    });
+  });
+
   test("Losing access clears the table while somebody is typing, and hands back what they typed", async () => {
     const { state, tools } = base();
     await orders(tools, async (frame) => {
