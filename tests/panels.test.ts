@@ -337,6 +337,26 @@ describe("Panels", { concurrency: 5 }, () => {
     );
   });
 
+  test("A Brain panel that could not open recovers with Refresh", async () => {
+    let up = false;
+    const tools: Tools = {
+      brain_search: ({ query }) =>
+        up ? say("Found for " + query) : unconfirmed,
+    };
+    await open(
+      "brain",
+      "brain_search",
+      { query: "start" },
+      tools,
+      async (frame) => {
+        await frame.getByText(/did not confirm/).waitFor();
+        up = true;
+        await frame.getByRole("button", { name: "Refresh" }).click();
+        await frame.getByText("Found for start").waitFor();
+      },
+    );
+  });
+
   test("A fact that was not saved can be sent again", async () => {
     const facts: string[] = [];
     const tools: Tools = {

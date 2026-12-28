@@ -22,7 +22,16 @@ const reply = (result: object) =>
 const text = (value: string) => ({ content: [{ type: "text", text: value }] });
 
 /** Kit as clients reach it, with stand-ins for Access and the products. */
-async function kit(t: TestContext, services: Record<string, Handler>) {
+async function kit(
+  t: TestContext,
+  services: Record<string, Handler>,
+  delegate: Handler = () =>
+    Response.json({
+      token: "kit_pass",
+      scopes: ["read", "write"],
+      personal: false,
+    }),
+) {
   const env: NodeJS.ProcessEnv = {
     AGENT_ACCESS_URL: await listen(t, (req) =>
       new URL(req.url).pathname === "/v1/agent"
@@ -32,11 +41,7 @@ async function kit(t: TestContext, services: Record<string, Handler>) {
             agent: { id: "con_1", name: "Claude" },
             scopes: ["read", "write"],
           })
-        : Response.json({
-            token: "kit_pass",
-            scopes: ["read", "write"],
-            personal: false,
-          }),
+        : delegate(req),
     ),
     AGENT_ACCESS_ID: "project_kit",
     AGENT_ACCESS_SECRET: "secret",
@@ -127,6 +132,22 @@ test("An unclear outcome is marked, and lost access is not mistaken for one", as
   status = 401;
   const denied = await call("tables_read_base");
   assert.match(denied.error!.message, /not shared/);
+});
+
+test("An edit that never left Kit is not reported as unclear", async (t) => {
+  let asked = 0;
+  const { call, logs } = await kit(
+    t,
+    { tables: () => (asked++, reply(text("saved"))) },
+    () => new Response(null, { status: 500 }),
+  );
+  const { result } = await call("tables_edit_base");
+  assert.equal(asked, 0);
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /Nothing was changed/);
+  // A panel keeps what it shows, because this says nothing about access.
+  assert.equal(result._meta.kit.unconfirmed, true);
+  assert.equal(logs[0]?.outcome, "unconfirmed");
 });
 
 test("Files as large as the products take pass through", async (t) => {
