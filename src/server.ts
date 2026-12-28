@@ -123,9 +123,11 @@ function createServer(session: Session, log: Log, connection: string) {
         ...(reason && { reason }),
         ms: Date.now() - started,
       });
+    let sent = false;
     try {
       const service = await session.connect(target.name);
       if (!service) throw new ProductError("denied", "no grant");
+      sent = true;
       const result = await service.call(target.tool, args);
       note(result.isError ? "refused" : "ok");
       return result;
@@ -136,7 +138,9 @@ function createServer(session: Session, log: Log, connection: string) {
       if (outcome === "refused")
         return failure((error as ProductError).message, false);
       return failure(
-        "Product did not confirm the result. Check current history before retrying. Reuse the original change ID.",
+        sent
+          ? "Product did not confirm the result. Check current history before retrying. Reuse the original change ID."
+          : "Kit could not check access just now. Nothing was changed. Try again in a moment.",
         true,
       );
     }
