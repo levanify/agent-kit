@@ -1,6 +1,6 @@
 # Agent Kit implementation plan
 
-**Review draft · 28 December 2026 · For review before implementation**
+**Written on 28 December 2026, before the first version.** What exists now is in the [README](../README.md).
 
 **Decision requested.** Approve the boundaries, delivery order and release criteria below. The first working release would connect Office through one Agent Kit endpoint. The second would add Sites to the same installation. Both releases must prove that a person can open the same work in Claude and Codex.
 
