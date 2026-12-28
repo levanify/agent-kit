@@ -1,0 +1,7 @@
+node_modules/
+.env
+.pilot/
+dist/
+*.env
+.env.*
+!.env.example

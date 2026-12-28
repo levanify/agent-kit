@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Agent Kit</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font: 15px system-ui;
+    }
+    body {
+      margin: auto;
+      max-width: 52rem;
+      padding: 20px;
+    }
+    h1 {
+      font-size: 23px;
+      letter-spacing: -0.5px;
+    }
+    .search {
+      display: flex;
+      gap: 6px;
+    }
+    button,
+    input {
+      border: 1px solid #87999970;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      padding: 10px 14px;
+      border-radius: 9px;
+    }
+    button {
+      cursor: pointer;
+    }
+    input {
+      flex: 1;
+      min-width: 0;
+    }
+    button:hover,
+    button:focus,
+    input:focus {
+      outline: 2px solid #159788;
+    }
+    #list button {
+      text-align: left;
+      display: block;
+      width: 100%;
+      margin: 8px 0;
+      overflow-wrap: anywhere;
+    }
+    small {
+      display: block;
+      opacity: 0.7;
+      margin-top: 5px;
+    }
+    #status {
+      min-height: 1.5em;
+    }
+  </style>
+  <h1>Agent Kit</h1>
+  <div class="search" role="search">
+    <input
+      disabled
+      aria-label="Search shared work"
+      type="search"
+      maxlength="500"
+      placeholder="Search your work"
+    /><button disabled>Search</button>
+  </div>
+  <p id="status" role="status">Loading recent changes…</p>
+  <div id="actions"></div>
+  <div id="list"></div>
+  <script>
+    const list = document.querySelector("#list"),
+      statusLine = document.querySelector("#status"),
+      input = document.querySelector("input");
+    let next = 0,
+      latest = 0,
+      canMessage = false,
+      loaded = false;
+    const pending = new Map();
+    function send(data) {
+      window.parent.postMessage({ jsonrpc: "2.0", ...data }, "*");
+    }
+    function call(method, params) {
+      return new Promise((resolve, reject) => {
+        const id = ++next;
+        const timer = setTimeout(() => {
+          pending.delete(id);
+          reject();
+        }, 15000);
+        pending.set(id, (response) => {
+          clearTimeout(timer);
+          response.error ? reject() : resolve(response.result);
+        });
+        send({ method, params, id });
+      });
+    }
+    function ready() {
+      loaded = true;
+      input.disabled = false;
+      document.querySelector(".search button").disabled = false;
+    }
+    function show(data) {
+      ready();
+      list.replaceChildren();
+      statusLine.textContent = data.partial
+        ? "Some results are unavailable."
+        : !data.items.length
+          ? "No matching work."
+          : input.value
+            ? "Search results"
+            : "Recently changed";
+      const actions = document.querySelector("#actions");
+      actions.replaceChildren();
+      const launches = [];
+      if (data.available?.includes("brain"))
+        launches.push({
+          title: "Browse shared knowledge",
+          open: "brain_search",
+          type: "tool",
+        });
+      if (data.available?.includes("memory"))
+        launches.push({
+          title: "Open personal memory",
+          open: "memory_recall",
+          type: "tool",
+        });
+      for (const item of [...launches, ...data.items]) {
+        const button = document.createElement("button"),
+          info = document.createElement("small");
+        button.textContent = item.title;
+        info.textContent = [
+          item.type,
+          item.place,
+          item.at && new Date(item.at).toLocaleString(),
+          item.id,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        button.append(info);
+        button.onclick = async () => {
+          const args =
+            item.type === "site"
+              ? { site: item.id }
+              : item.type === "base"
+                ? { base: item.id }
+                : item.type === "board"
+                  ? { board: item.id }
+                  : item.type === "tool"
+                    ? {}
+                    : { id: item.id, place: item.place };
+          const prompt =
+            "Open using " + item.open + " with " + JSON.stringify(args);
+          statusLine.textContent = prompt;
+          if (canMessage)
+            try {
+              const result = await call("ui/message", {
+                role: "user",
+                content: [{ type: "text", text: prompt }],
+              });
+              if (!result?.isError)
+                statusLine.textContent = "Requested in chat.";
+            } catch {}
+        };
+        if (item.type === "tool") actions.append(button);
+        else list.append(button);
+      }
+    }
+    async function search() {
+      const version = ++latest;
+      list.replaceChildren();
+      document.querySelector("#actions").replaceChildren();
+      statusLine.textContent = "Searching…";
+      try {
+        const result = await call("tools/call", {
+          name: "kit_home",
+          arguments: { query: input.value },
+        });
+        if (version === latest) show(result.structuredContent);
+      } catch {
+        ready();
+        if (version === latest)
+          statusLine.textContent =
+            "Could not load your work. Check the connection.";
+      }
+    }
+    document.querySelector(".search button").onclick = search;
+    input.onkeydown = (e) => {
+      if (e.key === "Enter" && !e.isComposing) search();
+    };
+    addEventListener("message", (event) => {
+      if (event.source !== parent || event.data?.jsonrpc !== "2.0") return;
+      const message = event.data;
+      if (
+        !latest &&
+        message.method === "ui/notifications/tool-result" &&
+        message.params.structuredContent
+      )
+        show(message.params.structuredContent);
+      else if (!latest && message.method === "ui/notifications/tool-input")
+        input.value = message.params.arguments?.query || "";
+      else if (message.method === "ui/resource-teardown")
+        send({ id: message.id, result: {} });
+      else if (!message.method) {
+        pending.get(message.id)?.(message);
+        pending.delete(message.id);
+      }
+    });
+    call("ui/initialize", {
+      appInfo: { name: "Agent Kit", version: "0.1.0-beta.1" },
+      protocolVersion: "2026-01-26",
+      appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] },
+    })
+      .then((host) => {
+        canMessage = !!host.hostCapabilities?.message;
+        send({ method: "ui/notifications/initialized" });
+        setTimeout(() => {
+          if (!loaded) search();
+        }, 1000);
+      })
+      .catch(() => {
+        statusLine.textContent = "Open Agent Kit in a compatible chat.";
+      });
+  </script>
+</html>
