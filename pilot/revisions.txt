@@ -1,0 +1,7 @@
+agent-access-sdk 34e2185b946eeed09c7f175a5f1e28481a1d569b
+agent-office-sdk a1cc92d8343b31cc7ddd412ec2088659e94aaaf1
+agent-sites-sdk 4de88ba1082a5660a021098562c9717e3bec215d
+agent-tables-sdk 87994a2ecc8e13a1c385f1ecf8cf096b18a60c2b
+agent-whiteboard-sdk 7ebb79aa2e726abcc91698e2c15bbc4dbd873ba8
+agent-brain-sdk 71e52d37a051bfe329e882b2dbf9eb23cafeaa81
+agent-memory-sdk 4c53726b0828d34ac0ae2aa6e83e722378d3c6a9
