@@ -796,7 +796,7 @@ const MISTAKES = [
 ];
 const NEEDS = 'import { Effect } from "effect";\n';
 const WORK = `${NEEDS}declare const work: Effect.Effect<number, "no">;\n`;
-/** The rules of Effect, one mistake for each kind of rule. Each goes into every folder and file of the map where the rule holds. */
+/** The rules of Effect, one mistake for each kind of rule. Each goes into every folder and file of the map where the rule holds. The last word is a name that a folder can leave out of its types. Then nobody can use it there, and that is as good as the rule. */
 const EFFECT_MISTAKES = [
   ["floatingEffect", `${NEEDS}Effect.log("lost");\nexport const planted = 1;\n`, "an Effect that never runs"],
   ["missingEffectError", `${WORK}export const planted: Effect.Effect<number> = work;\n`, "an error that is left out"],
@@ -804,10 +804,10 @@ const EFFECT_MISTAKES = [
   ["tryCatchInEffectGen", `${NEEDS}export const planted = Effect.gen(function* () {\n  try {\n    return yield* Effect.succeed(1);\n  } catch {\n    return 0;\n  }\n});\n`, "try and catch in an Effect"],
   ["globalErrorInEffectFailure", `${NEEDS}export const planted = Effect.fail(new Error("no"));\n`, "a failure without a type"],
   ["asyncFunction", "export const planted = async () => 1;\n", "an async function"],
-  ["globalFetch", 'export const planted = () => fetch("https://example.com");\n', "a plain fetch"],
-  ["globalTimers", "export const planted = () => setTimeout(() => {}, 10);\n", "a timer"],
+  ["globalFetch", 'export const planted = () => fetch("https://example.com");\n', "a plain fetch", "fetch"],
+  ["globalTimers", "export const planted = () => setTimeout(() => {}, 10);\n", "a timer", "setTimeout"],
   ["globalDate", "export const planted = () => Date.now();\n", "the clock of the computer"],
-  ["processEnv", "export const planted = process.env.PORT;\n", "a setting that is read anywhere"],
+  ["processEnv", "export const planted = process.env.PORT;\n", "a setting that is read anywhere", "process"],
   ["missingConcurrencyOption", `${NEEDS}export const planted = Effect.forEach([1, 2], (n) => Effect.succeed(n));\n`, "many things at once without a limit"],
   ["unstableApiUsage", 'import { HttpClient } from "effect/http";\nexport const planted = HttpClient.get("https://example.com");\n', "an unstable part of Effect"],
 ];
@@ -847,7 +847,7 @@ if (process.argv.includes("--prove") || (judge === root && !problems.length && c
     if (by === "typecheck")
       left.push(...[...moved].flatMap(([part, { folder, kind }], at) => {
         const off = [...(LOOSE[kind] ?? []), ...(isPlain(join(folder, "planted-by-standard.ts")) ? PLAIN_RULE : []), ...(isShared(join(folder, "x")) ? ["unstableApiUsage", ...WRAPPED] : [])];
-        return EFFECT_MISTAKES.filter(([rule]) => !off.includes(rule)).map(([rule, text, what], index) => ({ by, part, what, code: text, line: true, says: new RegExp(`\\(${rule}(InEffect)?\\)`), path: join(folder, `planted-effect-${at}-${index}.ts`) }));
+        return EFFECT_MISTAKES.filter(([rule]) => !off.includes(rule)).map(([rule, text, what, name], index) => ({ by, part, what, code: text, line: true, says: new RegExp(`\\(${rule}(InEffect)?\\)${name ? `|Cannot find name '${name}'` : ""}`), path: join(folder, `planted-effect-${at}-${index}.ts`) }));
       }));
     const all = left.length;
     // One command can hide the next, so what was noticed is taken out and the rest is tried again.
